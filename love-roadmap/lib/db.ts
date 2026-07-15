@@ -20,9 +20,17 @@ db.exec(`
     description TEXT,
     datetime TEXT NOT NULL,
     image_url TEXT,
+    has_alarm INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);
+
+// Add has_alarm column if it doesn't exist
+try {
+  db.exec(`ALTER TABLE events ADD COLUMN has_alarm INTEGER DEFAULT 0`);
+} catch {
+  // Column already exists, ignore
+}
 
 export interface Event {
   id?: number;
@@ -30,6 +38,7 @@ export interface Event {
   description: string;
   datetime: string;
   image_url: string;
+  has_alarm?: number;
   created_at?: string;
 }
 
@@ -40,14 +49,15 @@ export const getEvents = (): Event[] => {
 
 export const addEvent = (event: Event): void => {
   const stmt = db.prepare(`
-    INSERT INTO events (title, description, datetime, image_url)
-    VALUES (@title, @description, @datetime, @image_url)
+    INSERT INTO events (title, description, datetime, image_url, has_alarm)
+    VALUES (@title, @description, @datetime, @image_url, @has_alarm)
   `);
   stmt.run({
     title: event.title,
     description: event.description,
     datetime: event.datetime,
     image_url: event.image_url,
+    has_alarm: event.has_alarm || 0,
   });
 };
 

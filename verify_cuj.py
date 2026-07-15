@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 
 def run_cuj(page):
-    page.goto("http://localhost:3001")
+    page.goto("http://localhost:3003")
     page.wait_for_timeout(1000)
 
     # Fill out the form
@@ -12,6 +12,10 @@ def run_cuj(page):
     page.wait_for_timeout(500)
 
     page.get_by_placeholder("It was a magical evening...").fill("We had dinner at a lovely Italian restaurant.")
+    page.wait_for_timeout(500)
+
+    # Check the alarm checkbox
+    page.locator('input[type="checkbox"]').check()
     page.wait_for_timeout(500)
 
     page.get_by_role("button", name="Save Memory").click()
