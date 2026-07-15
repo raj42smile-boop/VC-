@@ -4,18 +4,16 @@ import { useState, useEffect } from 'react';
 import EventForm from '@/components/EventForm';
 import Timeline from '@/components/Timeline';
 import { Share2, Heart, Sparkles } from 'lucide-react';
+import { getEvents, Event } from '@/lib/indexeddb';
 
 export default function Home() {
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [copied, setCopied] = useState(false);
 
   const fetchEvents = async () => {
     try {
-      const response = await fetch('/api/events');
-      if (response.ok) {
-        const data = await response.json();
-        setEvents(data);
-      }
+      const data = await getEvents();
+      setEvents(data);
     } catch (error) {
       console.error('Failed to fetch events', error);
     }
@@ -80,7 +78,8 @@ export default function Home() {
             </h2>
             <div className="h-px bg-pink-200 w-16 md:w-32"></div>
           </div>
-          <Timeline events={events} />
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <Timeline events={events as any[]} />
         </section>
 
       </div>
