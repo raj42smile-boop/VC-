@@ -5,8 +5,17 @@ import EventForm from '@/components/EventForm';
 import Timeline from '@/components/Timeline';
 import { Share2, Heart, Sparkles } from 'lucide-react';
 
+interface Event {
+  id: number;
+  title: string;
+  description: string;
+  datetime: string;
+  image_url: string;
+  has_alarm?: number;
+}
+
 export default function Home() {
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [copied, setCopied] = useState(false);
 
   const fetchEvents = async () => {
@@ -14,6 +23,17 @@ export default function Home() {
       const response = await fetch('/api/events');
       if (response.ok) {
         const data = await response.json();
+
+        // Merge with offline events for UI
+        if (typeof window !== 'undefined') {
+          const offlineStr = localStorage.getItem('offlineEvents');
+          if (offlineStr) {
+            const offlineEvents = JSON.parse(offlineStr) as Event[];
+            setEvents([...offlineEvents, ...(data as Event[])].sort((a, b) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime()));
+            return;
+          }
+        }
+
         setEvents(data);
       }
     } catch (error) {
@@ -23,7 +43,111 @@ export default function Home() {
 
   useEffect(() => {
     fetchEvents();
+
+    const handleOnline = async () => {
+      if (typeof window === 'undefined') return;
+      const offlineStr = localStorage.getItem('offlineEvents');
+      if (!offlineStr) return;
+
+      try {
+        let offlineEvents = JSON.parse(offlineStr) as Event[];
+        let remainingEvents: Event[] = [];
+
+        for (const ev of offlineEvents) {
+          const formData = new FormData();
+          formData.append('title', ev.title);
+          formData.append('datetime', ev.datetime);
+          formData.append('description', ev.description || '');
+          if (ev.has_alarm) formData.append('has_alarm', '1');
+
+          if (ev.image_url && ev.image_url.startsWith('data:image')) {
+            // Convert base64 back to file
+            const res = await fetch(ev.image_url);
+            const blob = await res.blob();
+            const file = new File([blob], `offline-img-${ev.id}.png`, { type: blob.type });
+            formData.append('image', file);
+          }
+
+          const response = await fetch('/api/events', {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!response.ok) {
+            remainingEvents.push(ev);
+          }
+        }
+
+        if (remainingEvents.length === 0) {
+          localStorage.removeItem('offlineEvents');
+        } else {
+          localStorage.setItem('offlineEvents', JSON.stringify(remainingEvents));
+        }
+
+        fetchEvents();
+      } catch (err) {
+        console.error('Error syncing offline events', err);
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Notification logic
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+        Notification.requestPermission();
+      }
+    }
+
+    const checkAlarms = () => {
+      if (!events || events.length === 0) return;
+
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentDate = now.getDate();
+      const currentHour = now.getHours();
+
+      events.forEach((event: { id: number; title: string; datetime: string; has_alarm?: number }) => {
+        if (!event.has_alarm) return;
+
+        const eventDate = new Date(event.datetime);
+
+        // Check if it's the same month and day (anniversary)
+        if (eventDate.getMonth() === currentMonth && eventDate.getDate() === currentDate) {
+
+          // Trigger alarm on or after 9:00 AM on the day, if we haven't already
+          const alarmKey = `alarm_${event.id}_${now.getFullYear()}`;
+          if (currentHour >= 9 && !localStorage.getItem(alarmKey)) {
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('Love Roadmap Anniversary!', {
+                body: `Happy Anniversary for: ${event.title}`,
+                icon: '/icon.svg'
+              });
+            }
+
+            // In-app fallback/additional alert
+            alert(`💖 Special Day! Happy Anniversary for: ${event.title} 💖`);
+
+            localStorage.setItem(alarmKey, 'true');
+          }
+        }
+      });
+    };
+
+    const interval = setInterval(checkAlarms, 60000); // Check every minute
+
+    // Initial check on load
+    if (events.length > 0) {
+       checkAlarms();
+    }
+
+    return () => clearInterval(interval);
+  }, [events]);
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {

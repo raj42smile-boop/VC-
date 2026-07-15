@@ -1,0 +1,17 @@
+{
+  "name": "Love Roadmap",
+  "short_name": "LoveRoadmap",
+  "description": "A beautiful timeline of our journey together.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf2f8",
+  "theme_color": "#ec4899",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

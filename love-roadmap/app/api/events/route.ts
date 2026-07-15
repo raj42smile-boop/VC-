@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     const description = data.get('description') as string;
     const datetime = data.get('datetime') as string;
     const image = data.get('image') as File | null;
+    const has_alarm = data.get('has_alarm') === 'on' || data.get('has_alarm') === 'true' || data.get('has_alarm') === '1' ? 1 : 0;
 
     if (!title || !datetime) {
       return NextResponse.json({ error: 'Title and datetime are required' }, { status: 400 });
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
       description: description || '',
       datetime,
       image_url: imageUrl,
+      has_alarm,
     };
 
     addEvent(event);

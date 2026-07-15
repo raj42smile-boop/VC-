@@ -1,18 +1,65 @@
 "use client";
 
 import { useState } from 'react';
-import { Camera, Calendar, Heart, PenTool, Image as ImageIcon } from 'lucide-react';
+import { Camera, Calendar, Heart, PenTool, Image as ImageIcon, Bell } from 'lucide-react';
 
 export default function EventForm({ onEventAdded }: { onEventAdded: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setSuccessMsg(null);
 
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    if (!navigator.onLine) {
+      // Offline mode handling
+      try {
+        const title = formData.get('title') as string;
+        const datetime = formData.get('datetime') as string;
+        const description = formData.get('description') as string;
+        const has_alarm = formData.get('has_alarm') ? 1 : 0;
+        const imageFile = formData.get('image') as File;
+
+        let imageBase64 = '';
+        if (imageFile && imageFile.size > 0) {
+          imageBase64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(imageFile);
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = error => reject(error);
+          });
+        }
+
+        const offlineEvent = {
+          id: Date.now(),
+          title,
+          datetime,
+          description,
+          has_alarm,
+          image_url: imageBase64,
+        };
+
+        const queuedStr = localStorage.getItem('offlineEvents');
+        const queued = queuedStr ? JSON.parse(queuedStr) : [];
+        queued.push(offlineEvent);
+        localStorage.setItem('offlineEvents', JSON.stringify(queued));
+
+        form.reset();
+        setSuccessMsg('Saved offline! Will sync when back online.');
+        onEventAdded();
+      } catch {
+        setError('Failed to save offline memory');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       const response = await fetch('/api/events', {
@@ -24,7 +71,9 @@ export default function EventForm({ onEventAdded }: { onEventAdded: () => void }
         throw new Error('Failed to save memory');
       }
 
-      e.currentTarget.reset();
+      form.reset();
+      setSuccessMsg('Memory saved successfully!');
+      setTimeout(() => setSuccessMsg(null), 3000);
       onEventAdded();
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -45,6 +94,7 @@ export default function EventForm({ onEventAdded }: { onEventAdded: () => void }
       </h2>
 
       {error && <div className="text-red-500 text-sm mb-4 bg-red-50 p-3 rounded-lg">{error}</div>}
+      {successMsg && <div className="text-green-600 text-sm mb-4 bg-green-50 p-3 rounded-lg">{successMsg}</div>}
 
       <div className="space-y-4">
         <div>
@@ -101,6 +151,24 @@ export default function EventForm({ onEventAdded }: { onEventAdded: () => void }
             className="w-full px-4 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 focus:border-transparent outline-none transition-all resize-none"
             placeholder="It was a magical evening..."
           ></textarea>
+        </div>
+
+        <div className="flex items-center gap-3 bg-pink-50 p-3 rounded-lg border border-pink-100">
+          <div className="flex items-center h-5">
+            <input
+              id="has_alarm"
+              name="has_alarm"
+              type="checkbox"
+              className="w-4 h-4 text-pink-600 bg-white border-pink-300 rounded focus:ring-pink-500 focus:ring-2 cursor-pointer"
+            />
+          </div>
+          <div className="flex flex-col">
+            <label htmlFor="has_alarm" className="text-sm font-medium text-pink-900 flex items-center gap-2 cursor-pointer">
+              <Bell className="w-4 h-4 text-pink-500" />
+              Set Anniversary Alarm
+            </label>
+            <p className="text-xs text-pink-600">Remind me every year on this date</p>
+          </div>
         </div>
 
         <button
