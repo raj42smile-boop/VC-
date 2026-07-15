@@ -1,9 +1,31 @@
+Starting up http-server, serving love-roadmap/out
 
-> love-roadmap@0.1.0 start
-> next start -p 3001
+http-server version: 14.1.1
 
-  ▲ Next.js 14.2.35
-  - Local:        http://localhost:3001
+http-server settings:
+CORS: disabled
+Cache: 3600 seconds
+Connection Timeout: 120 seconds
+Directory Listings: visible
+AutoIndex: visible
+Serve GZIP Files: false
+Serve Brotli Files: false
+Default File Extension: none
 
- ✓ Starting...
- ✓ Ready in 407ms
+Available on:
+  http://127.0.0.1:3001
+  http://192.168.0.2:3001
+Hit CTRL-C to stop the server
+
+[2026-07-15T09:23:58.207Z]  "GET /" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+(node:383927) [DEP0066] DeprecationWarning: OutgoingMessage.prototype._headers is deprecated
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2026-07-15T09:23:58.223Z]  "GET /_next/static/media/4473ecc91f70f139-s.p.woff" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.228Z]  "GET /_next/static/media/463dafcda517f24f-s.p.woff" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.232Z]  "GET /_next/static/css/f48070f2c4d42503.css" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.235Z]  "GET /_next/static/chunks/webpack-2c6992c9c8ba27af.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.236Z]  "GET /_next/static/chunks/fd9d1056-03eebc0f1463ed16.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.237Z]  "GET /_next/static/chunks/117-a38018b8fc584712.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.241Z]  "GET /_next/static/chunks/main-app-4315510971fd19c3.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.242Z]  "GET /_next/static/chunks/267-c6da0f988f249dd6.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+[2026-07-15T09:23:58.246Z]  "GET /_next/static/chunks/app/page-101cfe7d9f64ac99.js" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"

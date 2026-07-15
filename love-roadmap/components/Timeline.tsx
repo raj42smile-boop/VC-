@@ -1,6 +1,5 @@
 import { format } from 'date-fns';
 import { Heart } from 'lucide-react';
-import Image from 'next/image';
 
 interface Event {
   id: number;
@@ -42,11 +41,10 @@ export default function Timeline({ events }: { events: Event[] }) {
               <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden border border-pink-100 hover:shadow-2xl transition-shadow duration-300 transform hover:-translate-y-1">
                 {event.image_url && (
                   <div className="relative w-full h-64 sm:h-72">
-                    <Image
+                    <img
                       src={event.image_url}
                       alt={event.title}
-                      fill
-                      className="object-cover"
+                      className="object-cover w-full h-full"
                     />
                   </div>
                 )}

@@ -2,10 +2,63 @@
 
 import { useState } from 'react';
 import { Camera, Calendar, Heart, PenTool, Image as ImageIcon } from 'lucide-react';
+import { addEvent } from '@/lib/indexeddb';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { Capacitor } from '@capacitor/core';
 
 export default function EventForm({ onEventAdded }: { onEventAdded: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const requestPermissions = async () => {
+    if (Capacitor.isNativePlatform()) {
+      let permStatus = await LocalNotifications.checkPermissions();
+      if (permStatus.display !== 'granted') {
+         permStatus = await LocalNotifications.requestPermissions();
+      }
+      return permStatus.display === 'granted';
+    }
+    return false;
+  };
+
+  const scheduleNotification = async (title: string, dateStr: string) => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    try {
+      const hasPermission = await requestPermissions();
+      if (!hasPermission) return;
+
+      const scheduleDate = new Date(dateStr);
+      // Only schedule if it's in the future
+      if (scheduleDate.getTime() > Date.now()) {
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              title: "Memory Reminder",
+              body: `It's time to remember: ${title}`,
+              id: Math.floor(Math.random() * 1000000),
+              schedule: { at: scheduleDate },
+              sound: undefined,
+              attachments: undefined,
+              actionTypeId: "",
+              extra: undefined
+            }
+          ]
+        });
+      }
+    } catch (err) {
+      console.error("Failed to schedule notification", err);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -13,16 +66,30 @@ export default function EventForm({ onEventAdded }: { onEventAdded: () => void }
     setError(null);
 
     const formData = new FormData(e.currentTarget);
+    const title = formData.get('title') as string;
+    const datetime = formData.get('datetime') as string;
+    const description = formData.get('description') as string;
+    const imageFile = formData.get('image') as File | null;
 
     try {
-      const response = await fetch('/api/events', {
-        method: 'POST',
-        body: formData,
+      if (!title || !datetime) {
+        throw new Error('Title and datetime are required');
+      }
+
+      let image_url = '';
+      if (imageFile && imageFile.size > 0) {
+        image_url = await fileToBase64(imageFile);
+      }
+
+      await addEvent({
+        title,
+        datetime,
+        description,
+        image_url
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to save memory');
-      }
+      // Schedule notification for the event
+      await scheduleNotification(title, datetime);
 
       e.currentTarget.reset();
       onEventAdded();
