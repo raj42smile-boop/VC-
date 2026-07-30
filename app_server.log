@@ -1,9 +1,21 @@
 
-> love-roadmap@0.1.0 start
-> next start -p 3001
+> love-roadmap@0.1.0 dev
+> next dev
 
   ▲ Next.js 14.2.35
-  - Local:        http://localhost:3001
+  - Local:        http://localhost:3000
 
  ✓ Starting...
- ✓ Ready in 407ms
+ ✓ Ready in 1784ms
+ ○ Compiling / ...
+ ✓ Compiled / in 6.5s (572 modules)
+ GET / 200 in 7106ms
+ ✓ Compiled in 600ms (272 modules)
+ GET / 200 in 43ms
+ GET / 200 in 28ms
+ GET / 200 in 27ms
+ GET / 200 in 29ms
+ GET / 200 in 28ms
+ GET / 200 in 39ms
+ GET / 200 in 25ms
+ GET / 200 in 33ms
