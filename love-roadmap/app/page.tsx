@@ -1,96 +1,103 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import EventForm from '@/components/EventForm';
-import Timeline from '@/components/Timeline';
-import { Share2, Heart, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { useOMR } from '../lib/useOMR';
+import Dashboard from '../components/Dashboard';
+import CreateTest from '../components/CreateTest';
+import OMRSheet from '../components/OMRSheet';
+import { OMRSet, Attempt } from '../lib/types';
+import { BookOpen } from 'lucide-react';
+
+type ViewState = 'dashboard' | 'create' | 'take' | 'result';
 
 export default function Home() {
-  const [events, setEvents] = useState([]);
-  const [copied, setCopied] = useState(false);
+  const { sets, attempts, saveSet, deleteSet, saveAttempt, deleteAttempt } = useOMR();
+  const [currentView, setCurrentView] = useState<ViewState>('dashboard');
+  const [activeSet, setActiveSet] = useState<OMRSet | null>(null);
+  const [activeAttempt, setActiveAttempt] = useState<Attempt | null>(null);
 
-  const fetchEvents = async () => {
-    try {
-      const response = await fetch('/api/events');
-      if (response.ok) {
-        const data = await response.json();
-        setEvents(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch events', error);
-    }
+  const handleCreateNew = () => {
+    setCurrentView('create');
   };
 
-  useEffect(() => {
-    fetchEvents();
-  }, []);
+  const handleSaveSet = (set: OMRSet) => {
+    saveSet(set);
+    setCurrentView('dashboard');
+  };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-    }
+  const handleTakeTest = (set: OMRSet) => {
+    setActiveSet(set);
+    setActiveAttempt(null);
+    setCurrentView('take');
+  };
+
+  const handleViewResult = (attempt: Attempt, set: OMRSet) => {
+    setActiveAttempt(attempt);
+    setActiveSet(set);
+    setCurrentView('result');
+  };
+
+  const handleFinishTest = (attempt: Attempt) => {
+    saveAttempt(attempt);
+    setActiveAttempt(attempt);
+    setCurrentView('result');
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100 font-sans selection:bg-pink-200">
-
+    <main className="min-h-screen bg-slate-50 font-sans selection:bg-indigo-200">
       {/* Decorative background elements */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-10 left-10 w-64 h-64 bg-pink-300/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-rose-300/20 rounded-full blur-3xl"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-300/20 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3"></div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-12 relative z-10">
-
-        {/* Header */}
-        <header className="text-center mb-16 relative">
-          <div className="inline-block">
-            <Heart className="w-16 h-16 mx-auto mb-4 fill-pink-500 text-pink-500 animate-pulse" />
-            <Sparkles className="w-6 h-6 text-yellow-400 absolute -top-2 -right-4 animate-bounce" />
+      <div className="max-w-7xl mx-auto px-4 py-8 relative z-10">
+        <header className="mb-12 flex items-center justify-center gap-4">
+          <div className="bg-indigo-600 p-3 rounded-2xl shadow-lg shadow-indigo-200">
+            <BookOpen className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-5xl md:text-6xl font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-rose-600 mb-4 tracking-tight">
-            Our Love Roadmap
+          <h1 className="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 tracking-tight">
+            OMR Master
           </h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-8 font-medium">
-            A beautiful timeline of our journey together. Every moment, every memory, captured in one special place.
-          </p>
-
-          <button
-            onClick={handleShare}
-            className="inline-flex items-center gap-2 bg-white/80 backdrop-blur border border-pink-200 text-pink-600 hover:bg-pink-50 font-semibold py-2.5 px-6 rounded-full shadow-sm transition-all active:scale-95"
-          >
-            <Share2 className="w-4 h-4" />
-            {copied ? 'Link Copied!' : 'Share with Partner'}
-          </button>
         </header>
 
-        {/* Add Memory Form */}
-        <section className="mb-20">
-          <EventForm onEventAdded={fetchEvents} />
-        </section>
+        {currentView === 'dashboard' && (
+          <Dashboard
+            sets={sets}
+            attempts={attempts}
+            onCreateNew={handleCreateNew}
+            onTakeTest={handleTakeTest}
+            onViewResult={handleViewResult}
+            onDeleteSet={deleteSet}
+            onDeleteAttempt={deleteAttempt}
+          />
+        )}
 
-        {/* Timeline */}
-        <section>
-          <div className="flex items-center justify-center gap-4 mb-12">
-            <div className="h-px bg-pink-200 w-16 md:w-32"></div>
-            <h2 className="text-3xl font-serif font-bold text-gray-800 text-center flex items-center gap-2">
-              Our Journey
-            </h2>
-            <div className="h-px bg-pink-200 w-16 md:w-32"></div>
-          </div>
-          <Timeline events={events} />
-        </section>
+        {currentView === 'create' && (
+          <CreateTest
+            onSave={handleSaveSet}
+            onCancel={() => setCurrentView('dashboard')}
+          />
+        )}
+
+        {currentView === 'take' && activeSet && (
+          <OMRSheet
+            set={activeSet}
+            onFinish={handleFinishTest}
+            onBack={() => setCurrentView('dashboard')}
+          />
+        )}
+
+        {currentView === 'result' && activeSet && activeAttempt && (
+          <OMRSheet
+            set={activeSet}
+            initialAttempt={activeAttempt}
+            onFinish={() => {}}
+            onBack={() => setCurrentView('dashboard')}
+          />
+        )}
 
       </div>
-
-      {/* Footer */}
-      <footer className="py-8 text-center text-pink-400/80 font-medium text-sm mt-12">
-        <p className="flex items-center justify-center gap-1">
-          Made with <Heart className="w-3 h-3 fill-pink-400" /> for our love
-        </p>
-      </footer>
     </main>
   );
 }
